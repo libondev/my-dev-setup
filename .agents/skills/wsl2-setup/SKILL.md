@@ -55,6 +55,29 @@ swapFile=D:\\WSL\\swap.vhdx
 
 ⚠️ WSL 3.x（2.7.3+）不再识别 `autoMemoryReclaim`、`sparseVhd`，写了会告警；sparse 改用 `wsl --manage <distro> --set-sparse true`。`autoProxy=true` 在主机代理开关时会弹窗要求重启 WSL，所以设 `false`，代理交给第 4 步的 winproxy 脚本实时跟随。
 
+### WSLg HiDPI（Windows 显示缩放不是 100% 时）
+
+WSLg 的 Linux 桌面默认输出缩放是 1x。Windows 设 150% 时，Linux GUI 会按 1x 渲染再被拉伸到 1.5x，文字和图标发糊；GTK3 不支持小数缩放，开启 `WESTON_RDP_FRACTIONAL_HI_DPI_SCALING=true` 也只是把 1x 画面拉伸成 1.5x，不能解决清晰度。
+
+在 `%USERPROFILE%\.wslgconfig` 写入（不是 `.wslconfig`；`.wslconfig` 是 WSL2 全局配置，WSLg 不读其中的 `[system-distro-env]`；也见 `scripts/wslgconfig.example`）：
+
+```ini
+[system-distro-env]
+WESTON_RDP_HI_DPI_SCALING=true
+WESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=200
+```
+
+- `200` 表示整数 2x：GTK3/WebKitGTK 按 2x 真实渲染，清晰；代价是比 Windows 原生 150% 大 33%。
+- 不要同时启用 `WESTON_RDP_FRACTIONAL_HI_DPI_SCALING=true`，否则会回到 1x 拉伸。
+- 改完执行 `wsl --shutdown` 重启 WSL 生效；重启后验证：
+
+```sh
+grep -E "desktopScaleFactor|scale:" /mnt/wslg/weston.log | tail -5
+# 期望看到 scale:2；若仍是 scale:1, clientScale:2.00 说明还在拉伸
+```
+
+- 应用侧在 WSLg 2x 下逻辑屏幕变小（2560×1440 物理在 2x 下逻辑只有 1280×720），窗口尺寸应按显示器工作区收敛，避免固定 DIP 尺寸超出屏幕；窗口状态 key 建议按缩放比例区分，避免旧尺寸覆盖新窗口。
+
 ```powershell
 New-Item -ItemType Directory -Force D:\WSL | Out-Null
 wsl --install --no-distribution     # 管理员 PowerShell；启用 VirtualMachinePlatform 并安装商店版 WSL 运行时
@@ -241,10 +264,13 @@ df -h /                           # ~1TB（D 盘 vhdx）
 | 非交互 shell 拿不到 PATH / 代理 / cargo | 导出写 `~/.profile` + `~/.bashrc` 两处，非交互用 `bash -lc` / `bash -ls` |
 | `uv.toml` 里 `default-index` 报 unknown setting | uv 0.14 用 `[[index]] url=... default=true`（放顶层键之后） |
 | GitHub 直连失败（clone / API / release） | 走代理 env；raw 文件可用 `https://gh-proxy.com/https://raw.githubusercontent.com/...` |
+| WSLg Linux 窗口字体过小或发糊 | `%USERPROFILE%\.wslgconfig` 写 `[system-distro-env]` 的 `WESTON_RDP_HI_DPI_SCALING=true` + `WESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=200`；不要放 `.wslconfig`，不要开 `FRACTIONAL_HI_DPI_SCALING` |
+| WSLg 缩放配置改了没生效 | 改的是 `.wslgconfig` 不是 `.wslconfig`；Store 版放 `%USERPROFILE%`，inbox 版放 `C:\ProgramData\Microsoft\WSL\.wslgconfig`；改完需 `wsl --shutdown` |
 
 ## 随附文件（scripts/）
 
 - `wslconfig.example` — Windows 侧 `.wslconfig`
+- `wslgconfig.example` — Windows 侧 `.wslgconfig`（WSLg HiDPI 2x）
 - `winproxy.sh` — WSL 内代理实时跟随脚本
 - `cargo-config.toml` — `~/.cargo/config.toml`（rsproxy）
 - `uv.toml` — `~/.config/uv/uv.toml`
