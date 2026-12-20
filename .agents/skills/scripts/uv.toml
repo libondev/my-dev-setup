@@ -1,0 +1,7 @@
+# uv 0.14: top-level keys must come before the [[index]] table.
+# `default-index` is not recognised by uv 0.14 (unknown setting); use [[index]] instead.
+python-install-mirror = "https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download"
+
+[[index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true

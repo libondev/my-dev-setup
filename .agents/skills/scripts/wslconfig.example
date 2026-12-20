@@ -1,0 +1,8 @@
+[wsl2]
+networkingMode=mirrored
+dnsTunneling=true
+autoProxy=false
+firewall=true
+memory=8GB
+swap=2GB
+swapFile=D:\\WSL\\swap.vhdx
