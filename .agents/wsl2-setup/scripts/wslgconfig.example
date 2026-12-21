@@ -1,5 +1,0 @@
-# %USERPROFILE%\.wslgconfig (Store/GitHub WSL); inbox WSL reads C:\ProgramData\Microsoft\WSL\.wslgconfig
-# Restart WSL after editing: wsl --shutdown
-[system-distro-env]
-WESTON_RDP_HI_DPI_SCALING=true
-WESTON_RDP_DEBUG_DESKTOP_SCALING_FACTOR=200
